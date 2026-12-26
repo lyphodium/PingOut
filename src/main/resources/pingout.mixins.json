@@ -1,0 +1,18 @@
+{
+	"required": true,
+	"package": "com.lyphodium.pingout.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"plugin": "com.lyphodium.pingout.PingOutMixinPlugin",
+	"client": [
+		"ChatComponentMixin",
+		"ChatListenerMixin",
+		"ClientCommonPacketListenerImplMixin",
+		"ClientPacketListenerMixin",
+		"MinecraftMixin",
+		"MouseHandlerMixin",
+		"ModsScreenMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	}
+}

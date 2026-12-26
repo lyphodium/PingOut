@@ -1,0 +1,52 @@
+{
+	"schemaVersion": 1,
+	"id": "pingout",
+	"version": "${version}",
+	"name": "PingOut",
+	"description": "Native Windows notifications when Minecraft is unfocused, plus in-game ping chimes, custom sounds, and chat mention highlighting.",
+	"authors": [
+		"lyphodium"
+	],
+	"contributors": [
+		"Ambar-Bochka Team"
+	],
+	"license": "All-Rights-Reserved",
+	"contact": {
+		"homepage": "https://github.com/lyphodium/PingOut",
+		"sources": "https://github.com/lyphodium/PingOut",
+		"issues": "https://github.com/lyphodium/PingOut/issues"
+	},
+	"icon": "assets/pingout/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"com.lyphodium.pingout.PingOut"
+		],
+		"modmenu": [
+			"com.lyphodium.pingout.integration.PingOutModMenu"
+		]
+	},
+	"mixins": [
+		"pingout.mixins.json"
+	],
+	"depends": {
+		"fabricloader": ">=0.18.0",
+		"minecraft": "=26.2",
+		"java": ">=25"
+	},
+	"suggests": {
+		"modmenu": "*",
+		"yet_another_config_lib_v3": "*"
+	},
+	"custom": {
+		"modmenu": {
+			"badges": [],
+			"links": {
+				"modmenu.github_releases": "https://github.com/lyphodium/PingOut/releases",
+				"modmenu.modrinth": "https://modrinth.com/user/lyphodium",
+				"modmenu.curseforge": "https://www.curseforge.com/members/lyphodium/projects"
+			}
+		},
+		"team": "Ambar-Bochka Team"
+	}
+}

@@ -1,0 +1,35 @@
+modLoader="javafml"
+loaderVersion="[46,)"
+license="All-Rights-Reserved"
+issueTrackerURL="https://github.com/lyphodium/PingOut/issues"
+
+[[mods]]
+modId="pingout"
+version="${version}"
+displayName="PingOut"
+displayURL="https://github.com/lyphodium/PingOut"
+logoFile="assets/pingout/icon.png"
+authors="lyphodium"
+credits="Ambar-Bochka Team"
+description='''Native Windows notifications when Minecraft is unfocused, plus in-game ping chimes, custom sounds, and chat mention highlighting.'''
+
+[[dependencies.pingout]]
+modId="forge"
+mandatory=true
+versionRange="[46,)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.pingout]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.20.2)"
+ordering="NONE"
+side="CLIENT"
+
+[[dependencies.pingout]]
+modId="yet_another_config_lib_v3"
+mandatory=false
+versionRange="[3.0,)"
+ordering="AFTER"
+side="CLIENT"

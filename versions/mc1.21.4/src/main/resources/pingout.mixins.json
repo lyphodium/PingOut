@@ -1,0 +1,18 @@
+{
+	"required": true,
+	"package": "com.lyphodium.pingout.mixin",
+	"compatibilityLevel": "JAVA_21",
+	"client": [
+		"ChatComponentMixin",
+		"ChatListenerMixin",
+		"ClientCommonPacketListenerImplMixin",
+		"ClientPacketListenerMixin",
+		"PauseScreenMixin",
+		"MouseHandlerMixin",
+		"ModsScreenMixin"
+	],
+	"injectors": {
+		"defaultRequire": 1
+	},
+	"plugin": "com.lyphodium.pingout.PingOutMixinPlugin"
+}

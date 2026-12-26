@@ -1,0 +1,238 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (e.g. v1.1.0)"
+        required: true
+        type: string
+      publish_modrinth:
+        description: "Publish to Modrinth"
+        default: true
+        type: boolean
+      publish_curseforge:
+        description: "Publish to CurseForge"
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Resolve version
+        id: meta
+        shell: bash
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "version=$VER" >> "$GITHUB_OUTPUT"
+
+      - name: Build Fabric / Quilt targets
+        run: |
+          chmod +x gradlew
+          ./gradlew build --no-daemon
+
+      - name: Build NeoForge / Forge targets
+        run: |
+          ./gradlew -p loaders build --no-daemon
+
+      - name: Stage release JARs
+        shell: bash
+        run: |
+          VER="${{ steps.meta.outputs.version }}"
+          mkdir -p build/releases
+          cp "build/libs/pingout-${VER}.jar" "build/releases/pingout-${VER}+fabric-26.4.jar"
+          cp "versions/mc26.3/build/libs/pingout-mc26.3-${VER}.jar" "build/releases/pingout-${VER}+fabric-26.3.jar"
+          cp "versions/mc26.2/build/libs/pingout-mc26.2-${VER}.jar" "build/releases/pingout-${VER}+fabric-26.2.jar"
+          cp "versions/mc26.1/build/libs/pingout-mc26.1-${VER}.jar" "build/releases/pingout-${VER}+fabric-26.1.jar"
+          cp "versions/mc1.21.11/build/libs/pingout-mc1.21.11-${VER}.jar" "build/releases/pingout-${VER}+fabric-1.21.11.jar"
+          cp "versions/mc1.21.4/build/libs/pingout-mc1.21.4-${VER}.jar" "build/releases/pingout-${VER}+fabric-1.21.4.jar"
+          cp "versions/mc1.21.1/build/libs/pingout-mc1.21.1-${VER}.jar" "build/releases/pingout-${VER}+fabric-1.21.1.jar"
+          cp "versions/mc1.20.1/build/libs/pingout-mc1.20.1-${VER}.jar" "build/releases/pingout-${VER}+fabric-1.20.1.jar"
+          cp "loaders/neoforge-26.4/build/libs/pingout-neoforge-26.4-${VER}.jar" "build/releases/pingout-${VER}+neoforge-26.4.jar"
+          cp "loaders/neoforge-26.3/build/libs/pingout-neoforge-26.3-${VER}.jar" "build/releases/pingout-${VER}+neoforge-26.3.jar"
+          cp "loaders/neoforge-26.2/build/libs/pingout-neoforge-26.2-${VER}.jar" "build/releases/pingout-${VER}+neoforge-26.2.jar"
+          cp "loaders/neoforge-26.1/build/libs/pingout-neoforge-26.1-${VER}.jar" "build/releases/pingout-${VER}+neoforge-26.1.jar"
+          cp "loaders/neoforge-1.21.11/build/libs/pingout-neoforge-1.21.11-${VER}.jar" "build/releases/pingout-${VER}+neoforge-1.21.11.jar"
+          cp "loaders/neoforge-1.21.4/build/libs/pingout-neoforge-1.21.4-${VER}.jar" "build/releases/pingout-${VER}+neoforge-1.21.4.jar"
+          cp "loaders/neoforge-1.21.1/build/libs/pingout-neoforge-1.21.1-${VER}.jar" "build/releases/pingout-${VER}+neoforge-1.21.1.jar"
+          cp "loaders/forge-1.20.1/build/libs/pingout-forge-1.20.1-${VER}.jar" "build/releases/pingout-${VER}+forge-1.20.1.jar"
+          ls -la build/releases
+
+      - name: Upload built JARs
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-jars
+          path: build/releases/*.jar
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.meta.outputs.tag }}
+          name: PingOut ${{ steps.meta.outputs.version }}
+          generate_release_notes: true
+          files: build/releases/*.jar
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    env:
+      MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+      CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+      MODRINTH_ID: ${{ vars.MODRINTH_ID }}
+      CURSEFORGE_ID: ${{ vars.CURSEFORGE_ID }}
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        include:
+          - file: "fabric-26.4"
+            label: "Fabric/Quilt 26.4-26.4.1"
+            loaders: "fabric\nquilt"
+            game_versions: "26.4\n26.4.1"
+            java: "25"
+          - file: "fabric-26.3"
+            label: "Fabric/Quilt 26.3"
+            loaders: "fabric\nquilt"
+            game_versions: "26.3"
+            java: "25"
+          - file: "fabric-26.2"
+            label: "Fabric/Quilt 26.2"
+            loaders: "fabric\nquilt"
+            game_versions: "26.2"
+            java: "25"
+          - file: "fabric-26.1"
+            label: "Fabric/Quilt 26.1-26.1.2"
+            loaders: "fabric\nquilt"
+            game_versions: "26.1\n26.1.1\n26.1.2"
+            java: "25"
+          - file: "fabric-1.21.11"
+            label: "Fabric/Quilt 1.21.11"
+            loaders: "fabric\nquilt"
+            game_versions: "1.21.11"
+            java: "21"
+          - file: "fabric-1.21.4"
+            label: "Fabric/Quilt 1.21.4"
+            loaders: "fabric\nquilt"
+            game_versions: "1.21.4"
+            java: "21"
+          - file: "fabric-1.21.1"
+            label: "Fabric/Quilt 1.21.1"
+            loaders: "fabric\nquilt"
+            game_versions: "1.21.1"
+            java: "21"
+          - file: "fabric-1.20.1"
+            label: "Fabric/Quilt 1.20.1"
+            loaders: "fabric\nquilt"
+            game_versions: "1.20.1"
+            java: "17"
+          - file: "neoforge-26.4"
+            label: "NeoForge 26.4-26.4.1"
+            loaders: "neoforge"
+            game_versions: "26.4\n26.4.1"
+            java: "25"
+          - file: "neoforge-26.3"
+            label: "NeoForge 26.3"
+            loaders: "neoforge"
+            game_versions: "26.3"
+            java: "25"
+          - file: "neoforge-26.2"
+            label: "NeoForge 26.2"
+            loaders: "neoforge"
+            game_versions: "26.2"
+            java: "25"
+          - file: "neoforge-26.1"
+            label: "NeoForge 26.1-26.1.2"
+            loaders: "neoforge"
+            game_versions: "26.1\n26.1.1\n26.1.2"
+            java: "25"
+          - file: "neoforge-1.21.11"
+            label: "NeoForge 1.21.11"
+            loaders: "neoforge"
+            game_versions: "1.21.11"
+            java: "21"
+          - file: "neoforge-1.21.4"
+            label: "NeoForge 1.21.4"
+            loaders: "neoforge"
+            game_versions: "1.21.4"
+            java: "21"
+          - file: "neoforge-1.21.1"
+            label: "NeoForge 1.21.1"
+            loaders: "neoforge"
+            game_versions: "1.21.1"
+            java: "21"
+          - file: "forge-1.20.1"
+            label: "Forge 1.20.1"
+            loaders: "forge"
+            game_versions: "1.20.1"
+            java: "17"
+    steps:
+      - name: Download built JARs
+        uses: actions/download-artifact@v4
+        with:
+          name: release-jars
+          path: build/releases
+
+      - name: Publish to Modrinth
+        if: ${{ (github.event_name == 'push' || inputs.publish_modrinth) && env.MODRINTH_TOKEN != '' && env.MODRINTH_ID != '' }}
+        uses: Kira-NT/mc-publish@v3.3.2
+        with:
+          modrinth-id: ${{ env.MODRINTH_ID }}
+          modrinth-token: ${{ env.MODRINTH_TOKEN }}
+          files: build/releases/pingout-${{ needs.build.outputs.version }}+${{ matrix.file }}.jar
+          name: PingOut ${{ needs.build.outputs.version }} (${{ matrix.label }})
+          version: ${{ needs.build.outputs.version }}+${{ matrix.file }}
+          version-type: release
+          loaders: ${{ matrix.loaders }}
+          environment: client
+          game-versions: ${{ matrix.game_versions }}
+          java: ${{ matrix.java }}
+          changelog: PingOut ${{ needs.build.outputs.version }} (${{ matrix.label }}).
+
+      - name: Publish to CurseForge
+        if: ${{ (github.event_name == 'push' || inputs.publish_curseforge) && env.CURSEFORGE_TOKEN != '' && env.CURSEFORGE_ID != '' }}
+        uses: Kira-NT/mc-publish@v3.3.2
+        with:
+          curseforge-id: ${{ env.CURSEFORGE_ID }}
+          curseforge-token: ${{ env.CURSEFORGE_TOKEN }}
+          files: build/releases/pingout-${{ needs.build.outputs.version }}+${{ matrix.file }}.jar
+          name: PingOut ${{ needs.build.outputs.version }} (${{ matrix.label }})
+          version: ${{ needs.build.outputs.version }}+${{ matrix.file }}
+          version-type: release
+          loaders: ${{ matrix.loaders }}
+          environment: client
+          game-versions: ${{ matrix.game_versions }}
+          java: ${{ matrix.java }}
+          changelog: PingOut ${{ needs.build.outputs.version }} (${{ matrix.label }}).
