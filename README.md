@@ -13,7 +13,17 @@
 
 PingOut sends native Windows notifications when you are alt-tabbed or minimized, plus optional in-game ping chimes and chat mention highlights when you are playing.
 
-## Settings Preview
+## Showcase
+
+| Chat Mention + Highlight | Private Message |
+| :---: | :---: |
+| ![Chat Mention](docs/mention.gif) | ![Private Message](docs/dm.gif) |
+
+| Taking Damage | Server Kick |
+| :---: | :---: |
+| ![Taking Damage](docs/damage.gif) | ![Server Kick](docs/disconnect.gif) |
+
+### Settings
 
 <p align="center">
   <img src="docs/settings.png" width="760" alt="PingOut settings" />
